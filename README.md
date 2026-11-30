@@ -19,7 +19,7 @@ Security Operations Centers (SOCs) receive thousands of alerts every day and mos
 - [x] SHAP explanations
 - [x] Experiment tracking with MLflow
 - [x] Model saved for the API
-- [ ] Threshold tuning
+- [x] Threshold tuning
 - [ ] RAG
 - [ ] Agents
 - [ ] API and dashboard
@@ -39,6 +39,20 @@ UNSW-NB15 (testing set, parquet): 82,332 network connections, 36 columns, labell
 | Missed attacks | 690 of 9,067 attacks |
 
 Removing the `state` column (the top feature in the importance chart) changed accuracy only from 0.9429 to 0.9423, so the model does not depend on a single column.
+
+<!-- README: threshold tuning results -->
+## Threshold tuning
+The default cutoff is 0.5. Lowering it catches more attacks but raises false alarms. We chose **0.3**, because a missed attack costs more than a false alarm.
+
+| Threshold | Precision | Recall | Missed attacks | False alarms |
+|---|---|---|---|---|
+| 0.2 | 0.874 | 0.980 | 185 | 1278 |
+| 0.3 (chosen) | 0.922 | 0.959 | 368 | 734 |
+| 0.4 | 0.952 | 0.943 | 513 | 436 |
+| 0.5 | 0.971 | 0.924 | 690 | 251 |
+| 0.6 | 0.986 | 0.905 | 863 | 115 |
+
+At 0.3, 322 more attacks are caught than at 0.5, at the cost of 483 more false alarms (false-alarm rate about 9.9%).
 
 ## Tech stack
 Python, pandas, XGBoost, SHAP, MLflow, scikit-learn. Planned: ChromaDB, LangGraph, FastAPI, Streamlit, Docker, Kafka, Grafana, Prefect, GitHub Actions.
