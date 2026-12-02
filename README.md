@@ -20,7 +20,7 @@ Security Operations Centers (SOCs) receive thousands of alerts every day and mos
 - [x] Experiment tracking with MLflow
 - [x] Model saved for the API
 - [x] Threshold tuning
-- [ ] RAG
+- [x] RAG
 - [ ] Agents
 - [ ] API and dashboard
 - [ ] Docker, tests, CI/CD
@@ -40,7 +40,7 @@ UNSW-NB15 (testing set, parquet): 82,332 network connections, 36 columns, labell
 
 Removing the `state` column (the top feature in the importance chart) changed accuracy only from 0.9429 to 0.9423, so the model does not depend on a single column.
 
-<!-- README: threshold tuning results -->
+<!-- threshold tuning results -->
 ## Threshold tuning
 The default cutoff is 0.5. Lowering it catches more attacks but raises false alarms. We chose **0.3**, because a missed attack costs more than a false alarm.
 
@@ -53,6 +53,16 @@ The default cutoff is 0.5. Lowering it catches more attacks but raises false ala
 | 0.6 | 0.986 | 0.905 | 863 | 115 |
 
 At 0.3, 322 more attacks are caught than at 0.5, at the cost of 483 more false alarms (false-alarm rate about 9.9%).
+
+<!--  RAG section -->
+## RAG (security knowledge search)
+The Investigator agent looks up response steps in `rag/docs/playbooks.md`: 10 short playbooks, one per attack type (Reconnaissance, DoS, Exploits, Fuzzers, Backdoor, Shellcode, Worms, Analysis, Generic, Brute Force), with MITRE ATT&CK technique IDs. The playbooks were written for this project; technique names and IDs come from attack.mitre.org.
+
+- Each playbook is one chunk, stored in ChromaDB (`rag/chroma_db`).
+- A question is matched by meaning, and the LLM (Groq, `openai/gpt-oss-20b`) answers only from the retrieved chunks and names its source.
+- If the answer is not in the playbooks, it says "Not found in playbooks".
+
+**Retrieval test:** 10 hand-written questions (without the attack name in the question). Correct playbook ranked first: 10/10; within the top 2: 10/10.
 
 ## Tech stack
 Python, pandas, XGBoost, SHAP, MLflow, scikit-learn. Planned: ChromaDB, LangGraph, FastAPI, Streamlit, Docker, Kafka, Grafana, Prefect, GitHub Actions.
@@ -68,3 +78,5 @@ Python, pandas, XGBoost, SHAP, MLflow, scikit-learn. Planned: ChromaDB, LangGrap
 - The model is trained and tested on one public dataset, so real traffic results may be lower.
 - The decision threshold is chosen on the test set; a separate validation set would be better.
 - Not yet tested on attack types the model has not seen.
+- The RAG test questions were written by us for our own playbooks, so the 10/10 score is optimistic.
+- When the answer is not found, the sources shown are only the nearest chunks, not real sources; a distance cutoff would fix this.
