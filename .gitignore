@@ -7,3 +7,5 @@ mlruns/
 .ipynb_checkpoints/
 # MLflow records file
 mlflow.db
+# Generated search database
+rag/chroma_db/
