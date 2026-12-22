@@ -21,7 +21,7 @@ Security Operations Centers (SOCs) receive thousands of alerts every day and mos
 - [x] Model saved for the API
 - [x] Threshold tuning
 - [x] RAG
-- [ ] Agents
+- [X] Agents
 - [ ] API and dashboard
 - [ ] Docker, tests, CI/CD
 - [ ] Kafka, Grafana, Prefect, canary
@@ -64,6 +64,15 @@ The Investigator agent looks up response steps in `rag/docs/playbooks.md`: 10 sh
 
 **Retrieval test:** 10 hand-written questions (without the attack name in the question). Correct playbook ranked first: 10/10; within the top 2: 10/10.
 
+<!-- README: agents section -->
+## Agents (LangGraph)
+An alert (attack probability + top 3 SHAP reasons) goes through three agents:
+1. **Triage** (rules): High (probability 0.8 or more), Medium (0.3 or more), Low (below 0.3). Low alerts stop here with no LLM call.
+2. **Investigator** (LLM + RAG): describes the traffic in plain words, searches the playbooks and guesses the attack type, with a confidence of low or medium.
+3. **Responder** (LLM + RAG): suggests actions from the playbooks, split into "safe now" and "if it is X". It only suggests and never executes anything.
+
+A human analyst then approves or rejects, and every decision is written to an audit log (`ml/audit_log.jsonl`: time, analyst, decision, note).
+
 ## Tech stack
 Python, pandas, XGBoost, SHAP, MLflow, scikit-learn. Planned: ChromaDB, LangGraph, FastAPI, Streamlit, Docker, Kafka, Grafana, Prefect, GitHub Actions.
 
@@ -76,8 +85,15 @@ Python, pandas, XGBoost, SHAP, MLflow, scikit-learn. Planned: ChromaDB, LangGrap
 
 ## Limitations
 - The model is trained and tested on one public dataset, so real traffic results may be lower.
+
 - The decision threshold is chosen on the test set; a separate validation set would be better.
+
 - Not yet tested on attack types the model has not seen.
+
 - The RAG test questions were written by us for our own playbooks, so the 10/10 score is optimistic.
+
 - When the answer is not found, the sources shown are only the nearest chunks, not real sources; a distance cutoff would fix this.
+
 - Investigator sees only 3 SHAP clues, so its attack-type guess can be wrong; a human approves every action.
+
+- The Investigator sees only 3 SHAP clues and the model cannot name attack types, so its type guess can be wrong (in our first test the true type was Exploits and it guessed Reconnaissance). A human approves every action.
