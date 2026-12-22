@@ -80,3 +80,4 @@ Python, pandas, XGBoost, SHAP, MLflow, scikit-learn. Planned: ChromaDB, LangGrap
 - Not yet tested on attack types the model has not seen.
 - The RAG test questions were written by us for our own playbooks, so the 10/10 score is optimistic.
 - When the answer is not found, the sources shown are only the nearest chunks, not real sources; a distance cutoff would fix this.
+- Investigator sees only 3 SHAP clues, so its attack-type guess can be wrong; a human approves every action.
