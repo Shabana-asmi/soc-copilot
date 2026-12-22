@@ -9,3 +9,5 @@ mlruns/
 mlflow.db
 # Generated search database
 rag/chroma_db/
+# Audit log (local only)
+ml/audit_log.jsonl
