@@ -74,7 +74,7 @@ An alert (attack probability + top 3 SHAP reasons) goes through three agents:
 A human analyst then approves or rejects, and every decision is written to an audit log (`ml/audit_log.jsonl`: time, analyst, decision, note).
 
 ## Tech stack
-Python, pandas, XGBoost, SHAP, MLflow, scikit-learn. Planned: ChromaDB, LangGraph, FastAPI, Streamlit, Docker, Kafka, Grafana, Prefect, GitHub Actions.
+Python, pandas, XGBoost, SHAP, MLflow, scikit-learn, ChromaDB, LangGraph, Groq, FastAPI, Streamlit, Docker, pytest. Planned: Kafka, Grafana, Prefect, GitHub Actions.
 
 ## How to run
 1. Clone the repository and create a virtual environment: `python -m venv venv`
@@ -82,6 +82,14 @@ Python, pandas, XGBoost, SHAP, MLflow, scikit-learn. Planned: ChromaDB, LangGrap
 3. Install libraries: `pip install -r requirements.txt`
 4. Put the UNSW-NB15 parquet file in `data/raw`
 5. Open `notebooks/01_eda.ipynb` and run all cells
+### Run with Docker
+1. Create a `.env` file with `GROQ_API_KEY=your_key`
+2. Make sure the dataset is in `data/raw`, and the trained model (`ml`) and `rag/chroma_db` exist
+3. Run `docker compose up --build`
+4. Dashboard: http://localhost:8501, API docs: http://localhost:8000/docs
+
+### Run tests
+`pip install pytest httpx`, then `python -m pytest -v`
 
 ## Limitations
 - The model is trained and tested on one public dataset, so real traffic results may be lower.
@@ -97,3 +105,7 @@ Python, pandas, XGBoost, SHAP, MLflow, scikit-learn. Planned: ChromaDB, LangGrap
 - Investigator sees only 3 SHAP clues, so its attack-type guess can be wrong; a human approves every action.
 
 - The Investigator sees only 3 SHAP clues and the model cannot name attack types, so its type guess can be wrong (in our first test the true type was Exploits and it guessed Reconnaissance). A human approves every action.
+
+- The API has no login yet; ports are bound to localhost only.
+
+- `tokenizers` is pinned below 1.0 because 1.0 broke ChromaDB's default embeddings.
