@@ -1,0 +1,12 @@
+# ===== .dockerignore: files that must NOT go into the images =====
+venv/
+.git/
+.env
+notebooks/
+mlruns/
+mlflow.db
+__pycache__/
+*.pyc
+docs/
+data/processed/
+ml/audit_log.jsonl

@@ -18,7 +18,7 @@ from xgboost import XGBClassifier
 ROOT = Path(__file__).resolve().parent.parent          # the project folder (one step above agents/)
 load_dotenv(ROOT / ".env")                             # read the secret key from the .env file
 MODEL_NAME = "openai/gpt-oss-20b"                      # the chat model we chose from Groq's list
-LOG = ROOT / "ml" / "audit_log.jsonl"                  # audit log: one line per human decision
+LOG = Path(os.environ.get("AUDIT_LOG", ROOT / "ml" / "audit_log.jsonl"))   # audit log; the path can be set from outside                 # audit log: one line per human decision
 
 GLOSSARY = {                                           # what each column really means
     "proto": "network protocol (tcp, udp or others)",

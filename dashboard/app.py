@@ -1,9 +1,10 @@
 # ===== dashboard/app.py: Streamlit screen for the SOC Copilot =====
+import os
 import pandas as pd
 import requests
 import streamlit as st
 
-API = st.sidebar.text_input("API address", "http://127.0.0.1:8000")   # where the API is running
+API = st.sidebar.text_input("API address", os.environ.get("API_URL", "http://127.0.0.1:8000"))   # API_URL decides where the API is   # where the API is running
 
 st.title("SOC Copilot")
 st.caption("AI triages alerts and suggests actions. A human makes the final decision.")

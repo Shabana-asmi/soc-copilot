@@ -1,6 +1,6 @@
 # ===== api/main.py: the web API around the SOC Copilot pipeline =====
 from typing import Literal
-
+import traceback
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
@@ -33,9 +33,9 @@ def analyze_alert(alert_id: int):
         return core.public(core.analyze(alert_id))         # public() hides the true answers
     except KeyError:
         raise HTTPException(status_code=404, detail="alert not found")
-    except Exception as e:                                 # LLM or internet problem
+    except Exception as e:                      # LLM or internet problem
+        traceback.print_exc()                   # show the full error in the logs
         raise HTTPException(status_code=502, detail=f"analysis failed: {type(e).__name__}")
-
 
 @app.post("/alerts/{alert_id}/decision")                   # human approves or rejects
 def decide_alert(alert_id: int, body: Decision):
