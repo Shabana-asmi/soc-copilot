@@ -51,7 +51,23 @@ model.load_model(str(ROOT / "ml" / "xgb_model.json"))  # the saved model
 info = json.loads((ROOT / "ml" / "model_info.json").read_text())
 THRESHOLD = info.get("threshold", 0.3)                 # our chosen cutoff
 PROBS = model.predict_proba(X_test)[:, 1]              # attack probability for every test row
+# puthiya (ithu paste cheyyuka)
 explainer = shap.TreeExplainer(model)
+
+# ----- Canary: puthiya model-nu 10% alerts -----
+CANARY_PATH = ROOT / "ml" / "xgb_canary.json"
+canary = None                                          # file illenkil canary off
+if CANARY_PATH.exists():
+    canary = XGBClassifier(enable_categorical=True)
+    canary.load_model(str(CANARY_PATH))
+    CANARY_PROBS = canary.predict_proba(X_test)[:, 1]
+    canary_explainer = shap.TreeExplainer(canary)
+
+
+def pick(alert_id):                                    # ee alert-nu ethu model?
+    if canary is not None and alert_id % 10 == 0:      # ID 0-il avasanikkunnava (ekadesham 10%)
+        return "canary", CANARY_PROBS, canary_explainer
+    return "stable", PROBS, explainer
 
 if "GROQ_API_KEY" not in os.environ:                   # fail early with a clear message
     raise RuntimeError("GROQ_API_KEY not found. Check the .env file in the project folder.")
@@ -73,16 +89,19 @@ def list_alerts(n=10):                                 # a small sample of alert
     ids = X_test.sample(n, random_state=42).index      # n random test rows (always the same ones)
     out = []
     for alert_id in ids:
-        p = float(PROBS[X_test.index.get_loc(alert_id)])
-        out.append({"alert_id": int(alert_id), "attack_probability": round(p, 3), "priority": priority_of(p)})
+        version, probs, _ = pick(int(alert_id))        # stable or canary
+        p = float(probs[X_test.index.get_loc(alert_id)])
+        out.append({"alert_id": int(alert_id), "attack_probability": round(p, 3), "priority": priority_of(p),
+                    "model_version": version})
     return sorted(out, key=lambda a: a["attack_probability"], reverse=True)
 
 
 def make_alert(alert_id):                              # probability + top 3 SHAP reasons for one row
     pos = X_test.index.get_loc(alert_id)               # position of this row (KeyError if it does not exist)
     row = X_test.iloc[[pos]]
-    prob = float(PROBS[pos])
-    sv = explainer(row)
+    version, probs, exp = pick(int(alert_id))          # stable or canary
+    prob = float(probs[pos])
+    sv = exp(row)
     contrib = pd.Series(sv.values[0], index=X_test.columns)
     top = contrib.reindex(contrib.abs().sort_values(ascending=False).index)[:3]
     reasons = [
@@ -91,6 +110,7 @@ def make_alert(alert_id):                              # probability + top 3 SHA
     ]
     return {
         "alert_id": int(alert_id),
+        "model_version": version,
         "attack_probability": round(prob, 3),
         "is_attack": bool(prob >= THRESHOLD),
         "top_reasons": reasons,
