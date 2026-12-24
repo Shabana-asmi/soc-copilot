@@ -54,6 +54,21 @@ services:
     command: python stream/consumer.py
     depends_on: [api, kafka]
 
+  prometheus:                              # numbers shekharikkum
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:                                 # charts kaanikkum
+    image: grafana/grafana:12.1.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./monitoring/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    depends_on: [prometheus]
+
 volumes:
   audit_logs:
   model_cache:
+  grafana_data:

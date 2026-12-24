@@ -2,11 +2,18 @@
 from typing import Literal
 import traceback
 from fastapi import FastAPI, HTTPException
+from prometheus_client import Counter, Histogram, make_asgi_app
 from pydantic import BaseModel
 
 from agents import soc_agents as core                      # our pipeline file (loads model, data, LLM once)
 
 app = FastAPI(title="SOC Copilot API", version="1.0")      # the web app object
+app.mount("/metrics", make_asgi_app())                     # Prometheus vaayikkunna page
+
+ANALYSES = Counter("soc_analyses", "Analyzed alerts", ["priority"])      # priority ennam
+DECISIONS = Counter("soc_decisions", "Human decisions", ["decision"])    # approve/reject ennam
+SECONDS = Histogram("soc_analyze_seconds", "Time for one analysis",
+                    buckets=(1, 5, 10, 20, 30, 60, 120))                 # ethra samayam eduthu
 
 
 class Decision(BaseModel):                                 # the shape of data a human decision must have
@@ -30,7 +37,10 @@ def alerts(n: int = 10):
 @app.post("/alerts/{alert_id}/analyze")                    # run Triage -> Investigator -> Responder
 def analyze_alert(alert_id: int):
     try:
-        return core.public(core.analyze(alert_id))         # public() hides the true answers
+        with SECONDS.time():                               # samayam alakkum
+            result = core.public(core.analyze(alert_id))   # public() hides the true answers
+        ANALYSES.labels(result.get("priority", "unknown")).inc()     # count +1
+        return result
     except KeyError:
         raise HTTPException(status_code=404, detail="alert not found")
     except Exception as e:                      # LLM or internet problem
@@ -40,6 +50,8 @@ def analyze_alert(alert_id: int):
 @app.post("/alerts/{alert_id}/decision")                   # human approves or rejects
 def decide_alert(alert_id: int, body: Decision):
     try:
-        return core.public(core.decide(alert_id, body.decision, body.analyst, body.note))
+        result = core.public(core.decide(alert_id, body.decision, body.analyst, body.note))
+        DECISIONS.labels(body.decision).inc()              # count +1
+        return result
     except KeyError:
         raise HTTPException(status_code=409, detail="analyze the alert first")

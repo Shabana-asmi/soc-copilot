@@ -1,0 +1,7 @@
+# ===== Prometheus: API-yil ninnu numbers shekharikkunnu =====
+global:
+  scrape_interval: 5s              # 5 second koodumbol
+scrape_configs:
+  - job_name: soc-api
+    static_configs:
+      - targets: ["api:8000"]      # /metrics vaayikkum
