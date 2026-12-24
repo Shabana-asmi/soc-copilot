@@ -25,6 +25,35 @@ services:
     depends_on:
       - api
 
+  kafka:                                   # message queue
+    image: apache/kafka:3.9.0
+    profiles: ["stream"]                   # --profile stream koduthaal maathram
+    environment:                           # oru single Kafka server-inte settings
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  producer:                                # alerts ayakkum
+    build:
+      context: .
+      dockerfile: Dockerfile.stream
+    profiles: ["stream"]
+    command: python stream/producer.py
+    depends_on: [api, kafka]
+
+  consumer:                                # alerts eduthu analyze cheyyum
+    build:
+      context: .
+      dockerfile: Dockerfile.stream
+    profiles: ["stream"]
+    command: python stream/consumer.py
+    depends_on: [api, kafka]
+
 volumes:
   audit_logs:
   model_cache:

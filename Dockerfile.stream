@@ -1,0 +1,6 @@
+# ===== Dockerfile.stream: producer/consumer container =====
+FROM python:3.13-slim
+WORKDIR /app
+RUN pip install --no-cache-dir kafka-python==2.2.15 requests
+COPY stream ./stream
+ENV PYTHONUNBUFFERED=1
