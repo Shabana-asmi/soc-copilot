@@ -22,8 +22,8 @@ Security Operations Centers (SOCs) receive thousands of alerts every day and mos
 - [x] Threshold tuning
 - [x] RAG
 - [X] Agents
-- [ ] API and dashboard
-- [ ] Docker, tests, CI/CD
+- [X] API and dashboard
+- [X] Docker, tests, CI/CD
 - [ ] Kafka, Grafana, Prefect, canary
 
 ## Dataset
@@ -101,8 +101,6 @@ Python, pandas, XGBoost, SHAP, MLflow, scikit-learn, ChromaDB, LangGraph, Groq, 
 - The RAG test questions were written by us for our own playbooks, so the 10/10 score is optimistic.
 
 - When the answer is not found, the sources shown are only the nearest chunks, not real sources; a distance cutoff would fix this.
-
-- Investigator sees only 3 SHAP clues, so its attack-type guess can be wrong; a human approves every action.
 
 - The Investigator sees only 3 SHAP clues and the model cannot name attack types, so its type guess can be wrong (in our first test the true type was Exploits and it guessed Reconnaissance). A human approves every action.
 
