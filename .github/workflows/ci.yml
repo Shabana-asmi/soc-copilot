@@ -1,0 +1,13 @@
+# ===== CI: push cheyyumbol tests automatic aayi run cheyyum =====
+name: CI
+on: [push, pull_request]                 # eppol odanam
+jobs:
+  test:
+    runs-on: ubuntu-latest               # GitHub-inte Linux computer
+    steps:
+      - uses: actions/checkout@v4        # code edukkum
+      - uses: actions/setup-python@v5    # Python install
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-api.txt pytest httpx   # libraries
+      - run: python -m pytest -v         # tests
