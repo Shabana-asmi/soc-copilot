@@ -1,4 +1,4 @@
-<!-- README.md: project introduction, results and plan -->
+
 # AI-Powered SOC Copilot
 
 An AI assistant that helps security analysts handle alerts: it detects attacks with machine learning, explains why, looks up security knowledge, and suggests a response. A human analyst approves every action.
@@ -6,25 +6,24 @@ An AI assistant that helps security analysts handle alerts: it detects attacks w
 ## Problem
 Security Operations Centers (SOCs) receive thousands of alerts every day and most are false alarms. Analysts cannot check them all, so real attacks can be missed.
 
-## Solution (planned architecture)
-1. **ML detector:** XGBoost model trained on network traffic, explained with SHAP
-2. **RAG:** searches MITRE ATT&CK and response playbooks, with sources
-3. **Agents (LangGraph):** Triage, Investigator and Responder agents, with human approval and an audit log
-4. **Serving:** FastAPI backend, Streamlit dashboard, Docker
-5. **Production tools:** Kafka, Grafana, Prefect, canary rollout, CI/CD
+## Architecture
+```mermaid
+flowchart LR
+  D[UNSW-NB15] --> M[XGBoost + SHAP]
+  M --> API[FastAPI]
+  API --> P[Kafka producer] --> K[Kafka] --> C[Consumer] --> API
+  API --> AG[Triage - Investigator - Responder]
+  PB[(Playbooks in ChromaDB)] --> AG
+  AG --> UI[Streamlit: human approval] --> LOG[(Audit log)]
+  API --> PR[Prometheus] --> G[Grafana]
+  PF[Prefect retrain + MLflow] --> CN[Canary model] --> API
+```
 
-## Progress
-- [x] Data exploration (EDA)
-- [x] XGBoost detector
-- [x] SHAP explanations
-- [x] Experiment tracking with MLflow
-- [x] Model saved for the API
-- [x] Threshold tuning
-- [x] RAG
-- [X] Agents
-- [X] API and dashboard
-- [X] Docker, tests, CI/CD
-- [ ] Kafka, Grafana, Prefect, canary
+## Features
+- XGBoost detector with SHAP explanations, MLflow tracking, tuned threshold (0.3)
+- RAG over response playbooks, three LangGraph agents, human approval and audit log
+- FastAPI, Streamlit, Docker, pytest, GitHub Actions CI
+- Kafka alert stream, Prometheus + Grafana monitoring, Prefect retraining, canary model
 
 ## Dataset
 UNSW-NB15 (testing set, parquet): 82,332 network connections, 36 columns, labelled normal or attack.
@@ -74,19 +73,18 @@ An alert (attack probability + top 3 SHAP reasons) goes through three agents:
 A human analyst then approves or rejects, and every decision is written to an audit log (`ml/audit_log.jsonl`: time, analyst, decision, note).
 
 ## Tech stack
-Python, pandas, XGBoost, SHAP, MLflow, scikit-learn, ChromaDB, LangGraph, Groq, FastAPI, Streamlit, Docker, pytest. Planned: Kafka, Grafana, Prefect, GitHub Actions.
+Python, pandas, XGBoost, SHAP, MLflow, scikit-learn, ChromaDB, LangGraph, Groq, FastAPI, Streamlit, Docker, pytest, GitHub Actions, Kafka, Prometheus, Grafana, Prefect.
 
 ## How to run
-1. Clone the repository and create a virtual environment: `python -m venv venv`
-2. Activate it: `venv\Scripts\activate`
-3. Install libraries: `pip install -r requirements.txt`
-4. Put the UNSW-NB15 parquet file in `data/raw`
-5. Open `notebooks/01_eda.ipynb` and run all cells
-### Run with Docker
-1. Create a `.env` file with `GROQ_API_KEY=your_key`
-2. Make sure the dataset is in `data/raw`, and the trained model (`ml`) and `rag/chroma_db` exist
-3. Run `docker compose up --build`
-4. Dashboard: http://localhost:8501, API docs: http://localhost:8000/docs
+1. Clone the repository. Put the UNSW-NB15 parquet file in `data/raw`.
+2. Create `.env` with `GROQ_API_KEY=your_key`.
+3. Build `rag/chroma_db` by running `notebooks/02_rag.ipynb`.
+4. `docker compose up -d --build`
+5. Dashboard http://localhost:8501, API docs http://localhost:8000/docs, Grafana http://localhost:3000
+
+Kafka stream: `docker compose --profile stream up -d --build`
+
+Retrain (canary model): `pip install prefect`, then `python ml/retrain_flow.py`, then rebuild.
 
 ### Run tests
 `pip install pytest httpx`, then `python -m pytest -v`
@@ -107,6 +105,10 @@ Python, pandas, XGBoost, SHAP, MLflow, scikit-learn, ChromaDB, LangGraph, Groq, 
 - The API has no login yet; ports are bound to localhost only.
 
 - `tokenizers` is pinned below 1.0 because 1.0 broke ChromaDB's default embeddings.
+- The canary only routes about 10% of alert IDs to the new model; there is no automatic comparison or rollback.
+
+- Kafka runs as a single local broker, for demonstration only.
+
 ## Canary model
 Retrained with Prefect (200 trees, depth 5): precision 0.927, recall 0.962 at threshold 0.3, compared with 0.922 and 0.959 for the stable model. About 10% of alerts use it.
 
