@@ -107,3 +107,9 @@ Python, pandas, XGBoost, SHAP, MLflow, scikit-learn, ChromaDB, LangGraph, Groq, 
 - The API has no login yet; ports are bound to localhost only.
 
 - `tokenizers` is pinned below 1.0 because 1.0 broke ChromaDB's default embeddings.
+## Canary model
+Retrained with Prefect (200 trees, depth 5): precision 0.927, recall 0.962 at threshold 0.3, compared with 0.922 and 0.959 for the stable model. About 10% of alerts use it.
+
+## Screenshots
+![Dashboard](docs/dashboard.png)
+![Grafana](docs/grafana.png)
