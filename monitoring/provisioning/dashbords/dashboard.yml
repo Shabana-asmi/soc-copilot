@@ -1,0 +1,7 @@
+# ===== Grafana: dashboard files evideyaanennu parayunnu =====
+apiVersion: 1
+providers:
+  - name: soc                                      # oru peru
+    type: file                                     # file-il ninnu load cheyyum
+    options:
+      path: /etc/grafana/provisioning/dashboards   # container-ile folder
